@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>极简专注计时器</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- iOS 特定配置 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="极简计时器">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⏱️</text></svg>">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <div class="container">
+        <!-- 计时模式切换 -->
+        <div class="mode-selector">
+            <button class="mode-btn active" id="focus-mode" data-minutes="25">专注</button>
+            <button class="mode-btn" id="short-break" data-minutes="5">短休</button>
+            <button class="mode-btn" id="long-break" data-minutes="15">长休</button>
+        </div>
+
+        <!-- 倒计时显示 -->
+        <div class="timer-display">
+            <span id="minutes">25</span>
+            <span class="separator">:</span>
+            <span id="seconds">00</span>
+        </div>
+
+        <!-- 自定义时间 -->
+        <div class="custom-time">
+            <span>自定义时间:</span>
+            <input type="number" id="time-input" min="1" max="99" value="25">
+            <span>分钟</span>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="main-controls">
+            <button id="play-pause-btn" class="control-btn play-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5,3 19,12 5,21" />
+                </svg>
+            </button>
+            <button id="reset-btn" class="control-btn reset-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- 环境音控制 -->
+        <div class="sound-panel">
+            <div class="sound-header">
+                <span class="sound-icon">🎵</span>
+                <span>环境音</span>
+                <select id="sound-presets">
+                    <option value="custom">自定义</option>
+                    <option value="雨天氛围">雨天氛围</option>
+                    <option value="海洋微风">海洋微风</option>
+                    <option value="森林冥想">森林冥想</option>
+                    <option value="壁炉温暖">壁炉温暖</option>
+                    <option value="咖啡馆">咖啡馆</option>
+                    <option value="雨夜">雨夜</option>
+                    <option value="平静夜晚">平静夜晚</option>
+                </select>
+            </div>
+
+            <div class="sound-controls">
+                <div class="sound-item">
+                    <label>雨声</label>
+                    <input type="range" class="volume-slider" id="rain-volume" min="0" max="100" value="0" data-sound="rain">
+                    <span class="volume-value">0%</span>
+                </div>
+
+                <div class="sound-item">
+                    <label>海浪</label>
+                    <input type="range" class="volume-slider" id="waves-volume" min="0" max="100" value="0" data-sound="waves">
+                    <span class="volume-value">0%</span>
+                </div>
+
+                <div class="sound-item">
+                    <label>森林</label>
+                    <input type="range" class="volume-slider" id="forest-volume" min="0" max="100" value="0" data-sound="forest">
+                    <span class="volume-value">0%</span>
+                </div>
+
+                <div class="sound-item">
+                    <label>咖啡厅</label>
+                    <input type="range" class="volume-slider" id="cafe-volume" min="0" max="100" value="0" data-sound="cafe">
+                    <span class="volume-value">0%</span>
+                </div>
+
+                <div class="sound-item">
+                    <label>壁炉</label>
+                    <input type="range" class="volume-slider" id="fireplace-volume" min="0" max="100" value="0" data-sound="fireplace">
+                    <span class="volume-value">0%</span>
+                </div>
+
+                <div class="sound-item">
+                    <label>风声</label>
+                    <input type="range" class="volume-slider" id="wind-volume" min="0" max="100" value="0" data-sound="wind">
+                    <span class="volume-value">0%</span>
+                </div>
+            </div>
+
+            <button id="save-settings" class="save-btn">保存当前设置</button>
+        </div>
+
+        <!-- 提示信息 -->
+        <div class="hint">
+            提示：由于浏览器限制，环境音使用噪声模拟。在实际应用中，可以替换为真实的音频文件。
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+      // 处理iOS设备上的安装提示
+      let deferredPrompt;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      
+      // 注册 Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js')
+            .then(registration => {
+              console.log('Service Worker 注册成功:', registration.scope);
+            })
+            .catch(error => {
+              console.log('Service Worker 注册失败:', error);
+            });
+        });
+      }
+    </script>
+</body>
+</html>
